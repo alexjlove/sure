@@ -1,0 +1,5 @@
+<% if Rails.env.development? %>
+  <div class="sticky top-0 left-0 w-full z-50 bg-warning text-inverse text-xs font-semibold uppercase tracking-wide text-center py-1">
+    <%= t("layouts.shared.environment_banner.development") %>
+  </div>
+<% end %>

@@ -14,6 +14,8 @@
   </head>
 
   <body class="h-[var(--app-height)] overflow-hidden antialiased">
+    <%= render "layouts/shared/environment_banner" %>
+
     <% if Rails.env.development? %>
       <button hidden data-controller="hotkey" data-hotkey="t t /" data-action="theme#toggle"></button>
     <% end %>

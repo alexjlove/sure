@@ -11,8 +11,11 @@ if ! gem list foreman -i --silent; then
   fi
 fi
 
-# Default to port 3000 if not specified
-export PORT="${PORT:-3000}"
+# Default to 3001, not 3000 — the Docker "production" compose stack owns
+# 3000, and foreman's own env loading runs before Rails' dotenv, so a PORT
+# set only in .env.local can't override this default (it would silently win
+# and cause both instances to bind the same port again).
+export PORT="${PORT:-3001}"
 
 # Let the debug gem allow remote connections,
 # but avoid loading until `debugger` is called
