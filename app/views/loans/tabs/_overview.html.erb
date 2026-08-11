@@ -52,3 +52,8 @@
     frame: :modal
   ) %>
 </div>
+
+<% if account.balance.positive? %>
+  <%= render "shared/ruler", classes: "my-4" %>
+  <%= render "debt_payoff_projections/result", account: account, monthly_payment: nil, projection: nil, budget_impact: nil %>
+<% end %>

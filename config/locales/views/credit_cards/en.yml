@@ -13,6 +13,9 @@ en:
       expiration_date: Expiration date
       minimum_payment: Minimum payment
       minimum_payment_placeholder: '100'
+      promotional_apr: Promotional APR
+      promotional_apr_placeholder: '0'
+      promotional_apr_expires_on: Promotional APR expires on
     new:
       title: Enter credit card details
     overview:
@@ -24,3 +27,14 @@ en:
       expiration_date: Expiration Date
       minimum_payment: Minimum Payment
       unknown: Unknown
+    tabs:
+      overview:
+        amount_owed: Amount Owed
+        annual_fee: Annual Fee
+        apr: APR
+        available_credit: Available Credit
+        edit_account_details: Edit account details
+        expiration_date: Expiration Date
+        minimum_payment: Minimum Payment
+        promo_until: "Promo rate until %{date}"
+        unknown: Unknown

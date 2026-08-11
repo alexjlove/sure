@@ -7,6 +7,8 @@ class CreditCardsController < ApplicationController
     :minimum_payment,
     :apr,
     :annual_fee,
-    :expiration_date
+    :expiration_date,
+    :promotional_apr,
+    :promotional_apr_expires_on
   )
 end

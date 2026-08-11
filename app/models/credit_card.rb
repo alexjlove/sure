@@ -32,4 +32,12 @@ class CreditCard < ApplicationRecord
   def annual_fee_money
     annual_fee ? Money.new(annual_fee, account.currency) : nil
   end
+
+  def effective_apr(on_date = Date.current)
+    promotional_apr_active?(on_date) ? promotional_apr : apr
+  end
+
+  def promotional_apr_active?(on_date = Date.current)
+    promotional_apr.present? && promotional_apr_expires_on.present? && on_date < promotional_apr_expires_on
+  end
 end

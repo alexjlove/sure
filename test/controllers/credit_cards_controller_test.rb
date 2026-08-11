@@ -27,7 +27,9 @@ class CreditCardsControllerTest < ActionDispatch::IntegrationTest
             minimum_payment: 25.51,
             apr: 15.99,
             expiration_date: 2.years.from_now.to_date,
-            annual_fee: 99
+            annual_fee: 99,
+            promotional_apr: 0,
+            promotional_apr_expires_on: 1.year.from_now.to_date
           }
         }
       }
@@ -46,6 +48,8 @@ class CreditCardsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 15.99, created_account.accountable.apr
     assert_equal 2.years.from_now.to_date, created_account.accountable.expiration_date
     assert_equal 99, created_account.accountable.annual_fee
+    assert_equal 0, created_account.accountable.promotional_apr
+    assert_equal 1.year.from_now.to_date, created_account.accountable.promotional_apr_expires_on
 
     assert_redirected_to created_account
     assert_equal "Credit card account created", flash[:notice]

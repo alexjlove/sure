@@ -1,0 +1,50 @@
+<%# locals: (account:) %>
+
+<div class="grid grid-cols-3 gap-2">
+  <%= summary_card title: t(".amount_owed") do %>
+    <%= format_money(account.balance_money) %>
+  <% end %>
+
+  <%= summary_card title: t(".available_credit") do %>
+    <%= format_money(account.credit_card.available_credit_money) || t(".unknown") %>
+  <% end %>
+
+  <%= summary_card title: t(".minimum_payment") do %>
+    <%= format_money(account.credit_card.minimum_payment_money || Money.new(0, account.currency)) %>
+  <% end %>
+
+  <%= summary_card title: t(".apr") do %>
+    <% if account.credit_card.promotional_apr_active? %>
+      <%= number_to_percentage(account.credit_card.promotional_apr, precision: 2) %>
+      <span class="text-secondary text-xs block">
+        <%= t(".promo_until", date: l(account.credit_card.promotional_apr_expires_on, format: :long)) %>
+      </span>
+    <% elsif account.credit_card.apr %>
+      <%= number_to_percentage(account.credit_card.apr, precision: 2) %>
+    <% else %>
+      <%= t(".unknown") %>
+    <% end %>
+  <% end %>
+
+  <%= summary_card title: t(".expiration_date") do %>
+    <%= account.credit_card.expiration_date ? l(account.credit_card.expiration_date, format: :long) : t(".unknown") %>
+  <% end %>
+
+  <%= summary_card title: t(".annual_fee") do %>
+    <%= format_money(account.credit_card.annual_fee_money || Money.new(0, account.currency)) %>
+  <% end %>
+</div>
+
+<div class="flex justify-center py-8">
+  <%= render DS::Link.new(
+    text: t(".edit_account_details"),
+    variant: "ghost",
+    href: edit_credit_card_path(account),
+    frame: :modal
+  ) %>
+</div>
+
+<% if account.balance.positive? %>
+  <%= render "shared/ruler", classes: "my-4" %>
+  <%= render "debt_payoff_projections/result", account: account, monthly_payment: nil, projection: nil, budget_impact: nil %>
+<% end %>

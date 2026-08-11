@@ -33,6 +33,10 @@ class Loan < ApplicationRecord
     Money.new(account.first_valuation_amount, account.currency)
   end
 
+  def effective_apr(on_date = Date.current)
+    interest_rate
+  end
+
   class << self
     def color
       "#D444F1"
