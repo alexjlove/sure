@@ -189,6 +189,42 @@ class Family::AutoTransferMatchableTest < ActiveSupport::TestCase
     end
   end
 
+  test "does not auto-match transactions between two liability accounts" do
+    second_credit_card = Account.create! \
+      family: @family, name: "Second Credit Card", currency: "USD", balance: 0, status: "active",
+      accountable: CreditCard.create!
+
+    create_transaction(date: Date.current, account: @credit_card, amount: 500)
+    create_transaction(date: Date.current, account: second_credit_card, amount: -500)
+
+    assert_no_difference -> { Transfer.count } do
+      @family.auto_match_transfers!
+    end
+  end
+
+  test "does not auto-match a credit card to a loan" do
+    create_transaction(date: Date.current, account: @credit_card, amount: 500)
+    create_transaction(date: Date.current, account: @loan, amount: -500)
+
+    assert_no_difference -> { Transfer.count } do
+      @family.auto_match_transfers!
+    end
+  end
+
+  test "does not auto-match multi-currency transactions between two liability accounts" do
+    load_exchange_prices
+    second_credit_card = Account.create! \
+      family: @family, name: "Second Credit Card", currency: "CAD", balance: 0, status: "active",
+      accountable: CreditCard.create!
+
+    create_transaction(date: 1.day.ago.to_date, account: @credit_card, amount: 500)
+    create_transaction(date: Date.current, account: second_credit_card, amount: -700, currency: "CAD")
+
+    assert_no_difference -> { Transfer.count } do
+      @family.auto_match_transfers!
+    end
+  end
+
   test "does not match multi-currency transfer with missing exchange rate" do
     create_transaction(date: Date.current, account: @depository, amount: 500)
     create_transaction(date: Date.current, account: @credit_card, amount: -700, currency: "GBP")

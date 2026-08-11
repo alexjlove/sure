@@ -79,6 +79,76 @@ class LunchflowAccount::Investments::HoldingsProcessorTest < ActiveSupport::Test
     assert_equal "lunchflow_hld_test_123", holdings.first.external_id
   end
 
+  test "normalizes total cost basis to per-share for known total-basis institutions" do
+    @lunchflow_account.update!(institution_metadata: { "name" => "Fidelity" })
+
+    test_holdings_payload = [
+      {
+        "security" => {
+          "name" => "Amazon.com, Inc.",
+          "currency" => "USD",
+          "tickerSymbol" => "AMZN",
+          "figi" => nil,
+          "cusp" => nil,
+          "isin" => nil
+        },
+        "quantity" => 33,
+        "price" => 232.11,
+        "value" => 7659.63,
+        "costBasis" => 7375.71,
+        "currency" => "USD",
+        "raw" => {
+          "quiltt" => {
+            "id" => "hld_fidelity_amzn"
+          }
+        }
+      }
+    ]
+
+    @lunchflow_account.update!(raw_holdings_payload: test_holdings_payload)
+
+    processor = LunchflowAccount::Investments::HoldingsProcessor.new(@lunchflow_account)
+    processor.process
+
+    holding = Holding.find_by(external_id: "lunchflow_hld_fidelity_amzn")
+    assert_in_delta 7375.71 / 33, holding.cost_basis.to_f, 0.01
+  end
+
+  test "does not normalize cost basis for institutions not known to report totals" do
+    @lunchflow_account.update!(institution_metadata: { "name" => "Charles Schwab" })
+
+    test_holdings_payload = [
+      {
+        "security" => {
+          "name" => "Test Security",
+          "currency" => "USD",
+          "tickerSymbol" => "SCHWABTEST",
+          "figi" => nil,
+          "cusp" => nil,
+          "isin" => nil
+        },
+        "quantity" => 10,
+        "price" => 100.0,
+        "value" => 1000.0,
+        "costBasis" => 95.0,
+        "currency" => "USD",
+        "raw" => {
+          "quiltt" => {
+            "id" => "hld_schwab"
+          }
+        }
+      }
+    ]
+
+    @lunchflow_account.update!(raw_holdings_payload: test_holdings_payload)
+
+    processor = LunchflowAccount::Investments::HoldingsProcessor.new(@lunchflow_account)
+    processor.process
+
+    holding = Holding.find_by(external_id: "lunchflow_hld_schwab")
+    assert_equal 95.0, holding.cost_basis.to_f
+  end
+
   test "skips processing for non-investment accounts" do
     # Create a depository account
     depository_account = accounts(:depository)

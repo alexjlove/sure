@@ -65,7 +65,7 @@ class LunchflowAccount::Investments::HoldingsProcessor
       qty = parse_decimal(holding[:quantity])
       price = parse_decimal(holding[:price])
       amount = parse_decimal(holding[:value])
-      cost_basis = parse_decimal(holding[:costBasis])
+      cost_basis = normalize_cost_basis(parse_decimal(holding[:costBasis]), qty)
       currency = holding[:currency].presence || security_data[:currency].presence || "USD"
 
       # Skip zero positions with no value
@@ -164,6 +164,28 @@ class LunchflowAccount::Investments::HoldingsProcessor
           sec.save! if sec.changed?
         end
       end
+    end
+
+    # Sure stores Holding#cost_basis as per-share average cost throughout the
+    # codebase. Lunch Flow's `costBasis` field is per-share for most
+    # connections, but a small set of underlying institutions are known to
+    # report the TOTAL position cost instead (same defect independently
+    # confirmed for these institutions via SimpleFIN — see
+    # simplefin_account/investments/holdings_processor.rb). For those
+    # institutions only, divide by quantity to recover the per-share figure.
+    TOTAL_BASIS_INSTITUTIONS = %w[fidelity vanguard].freeze
+
+    def normalize_cost_basis(raw_cost_basis, qty)
+      return raw_cost_basis if raw_cost_basis.blank? || raw_cost_basis.zero?
+      return raw_cost_basis unless total_basis_institution?
+      return raw_cost_basis unless qty.to_d.positive?
+
+      raw_cost_basis / qty
+    end
+
+    def total_basis_institution?
+      name = lunchflow_account.institution_metadata&.dig("name").to_s.downcase
+      TOTAL_BASIS_INSTITUTIONS.any? { |known| name.include?(known) }
     end
 
     def parse_decimal(value)
