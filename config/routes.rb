@@ -333,6 +333,8 @@ Rails.application.routes.draw do
     end
   end
 
+  resource :treasury_plan, only: :show
+
   resources :tags, except: :show do
     resources :deletions, only: %i[new create], module: :tag
     delete :destroy_all, on: :collection
@@ -532,6 +534,8 @@ Rails.application.routes.draw do
     end
 
     resource :sharing, only: [ :show, :update ], controller: "account_sharings"
+    resource :payoff_projection, only: :show, controller: "debt_payoff_projections"
+    resource :treasury_override, only: :update, controller: "treasury_overrides"
   end
 
   resources :account_statements, only: %i[index show create update destroy] do

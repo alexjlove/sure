@@ -1,0 +1,27 @@
+<%# locals: (account:, currency:) %>
+<% this_month = Date.current.strftime("%Y-%m") %>
+<% active_override = account.treasury_payment_override if account.treasury_payment_override_month == this_month %>
+
+<details class="relative">
+  <summary class="list-none cursor-pointer text-secondary hover:text-primary" title="<%= t(".edit_title") %>">
+    <%= icon "pencil", size: "sm" %>
+  </summary>
+
+  <div class="absolute right-0 z-10 mt-1 w-64 bg-container rounded-lg shadow-lg border border-primary p-3">
+    <%= styled_form_with url: account_treasury_override_path(account), method: :patch, scope: :treasury_override, class: "space-y-3" do |f| %>
+      <%= f.money_field :amount,
+            label: t(".label"),
+            label_tooltip: t(".hint"),
+            value: active_override,
+            currency_value_override: currency,
+            hide_currency: true %>
+
+      <div class="flex items-center gap-2">
+        <%= f.submit t(".save"), class: "rounded-lg px-3 py-1.5 text-sm font-medium text-inverse bg-inverse cursor-pointer" %>
+        <% if active_override.present? %>
+          <%= render DS::Link.new(text: t(".clear"), href: account_treasury_override_path(account), method: :patch, variant: "ghost", size: "sm") %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</details>

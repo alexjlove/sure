@@ -1,0 +1,31 @@
+---
+en:
+  treasury_plans:
+    show:
+      title: Treasury planner
+      no_foreign_currency: You only have accounts in one currency, so there's nothing to plan a transfer for.
+      balance: Balance
+      buffer: Minimum buffer
+      available: Available cash
+      obligations: This month's payments
+      after_obligations: Left after payments
+      primary_badge: Primary
+      overridden: Override
+      suggested_transfers: Suggested transfers
+      covered: You're covered this month — no transfer needed.
+      shortfall_in: "%{currency} shortfall"
+      transfer_amount: "Transfer %{amount} to your %{currency} account"
+      no_surplus_available: No surplus available to cover this
+      investment_fallback: "Checking balances won't cover %{amount} of this. Consider selling from your investment accounts (%{available} available)."
+      configure_hint: "Card and loan payments come from each account's treasury settings (Edit account → Additional details). Use the pencil to override a card with this month's actual statement balance."
+      unknown: unknown
+    override_form:
+      edit_title: Override this month's payment
+      label: This month's payment
+      hint: Overrides the configured amount for the current month only — e.g. your actual statement balance. Resets next month.
+      save: Save
+      clear: Clear
+  treasury_overrides:
+    update:
+      saved: This month's payment amount updated.
+      cleared: Override cleared.

@@ -76,6 +76,13 @@ en:
           liability: "Liabilities"
       insights_feed:
         title: "Insights"
+      treasury_plan:
+        title: "Treasury Planner"
+        header: "Treasury Planner"
+        view_plan: "View plan"
+        covered: "All currencies are covered for the next 30 days"
+        transfer_amount: "Transfer %{amount}"
+        no_surplus_available: "No surplus available"
       cashflow_sankey:
         title: "Cashflow"
         zoom_out: "Back to full cashflow"

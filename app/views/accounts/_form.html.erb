@@ -58,6 +58,30 @@
           <span class="text-sm"><%= t(".exclude_from_reports") %></span>
           <%= form.toggle :exclude_from_reports %>
         </div>
+
+        <% if account.depository? %>
+          <%= form.money_field :minimum_buffer_amount,
+              label: t(".minimum_buffer_amount_label"),
+              label_tooltip: t(".minimum_buffer_amount_hint"),
+              currency_value_override: account.currency,
+              hide_currency: true %>
+        <% end %>
+
+        <% if account.credit_card? || account.loan? %>
+          <%= form.select :treasury_payment_mode,
+              [
+                [ t(".treasury_payment_mode.exclude"), "exclude" ],
+                [ t(".treasury_payment_mode.full_balance"), "full_balance" ],
+                [ t(".treasury_payment_mode.fixed"), "fixed" ]
+              ],
+              { label: t(".treasury_payment_mode_label"), label_tooltip: t(".treasury_payment_mode_hint") } %>
+
+          <%= form.money_field :treasury_fixed_payment_amount,
+              label: t(".treasury_fixed_payment_amount_label"),
+              label_tooltip: t(".treasury_fixed_payment_amount_hint"),
+              currency_value_override: account.currency,
+              hide_currency: true %>
+        <% end %>
       </div>
     </details>
   </div>

@@ -53,6 +53,16 @@ en:
       exclude_from_reports: Exclude from all reports
       enable_category_matcher_label: Enable category matcher
       enable_category_matcher_hint: When enabled, the provider's suggested category is applied to imported transactions. Disable to leave new transactions uncategorized.
+      minimum_buffer_amount_label: Minimum balance to keep
+      minimum_buffer_amount_hint: The treasury planner will never suggest transferring this account's balance below this amount.
+      treasury_payment_mode_label: Treasury planner payment
+      treasury_payment_mode_hint: How the treasury planner counts this card/loan's monthly payment when working out transfers.
+      treasury_payment_mode:
+        exclude: "Don't include"
+        full_balance: Pay full balance owed
+        fixed: Fixed amount each month
+      treasury_fixed_payment_amount_label: Fixed monthly payment
+      treasury_fixed_payment_amount_hint: Used when "Fixed amount each month" is selected (e.g. a minimum payment or installment).
     index:
       accounts: Accounts
       cancel_sync: Cancel sync

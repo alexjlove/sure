@@ -1,0 +1,111 @@
+<div class="pb-6 lg:pb-12 space-y-4">
+  <h1 class="text-xl font-medium text-primary"><%= t(".title") %></h1>
+
+  <% if @treasury_plan.foreign.empty? %>
+    <div class="bg-container rounded-xl shadow-border-xs p-8 text-center text-secondary">
+      <%= t(".no_foreign_currency") %>
+    </div>
+  <% else %>
+    <%# Bottom line first: the transfer decision %>
+    <div class="bg-container rounded-xl shadow-border-xs p-6 space-y-3">
+      <h2 class="text-sm font-medium text-primary"><%= t(".suggested_transfers") %></h2>
+
+      <% if @treasury_plan.transfers.empty? %>
+        <p class="text-sm text-secondary"><%= t(".covered") %></p>
+      <% else %>
+        <% @treasury_plan.transfers.each do |transfer| %>
+          <div class="flex items-center justify-between py-2 border-b border-primary last:border-0">
+            <span class="text-sm text-secondary"><%= t(".shortfall_in", currency: transfer[:currency]) %></span>
+            <span class="text-primary font-medium">
+              <% if transfer[:suggested_transfer] %>
+                <%= t(".transfer_amount", amount: format_money(transfer[:suggested_transfer]), currency: transfer[:currency]) %>
+              <% else %>
+                <%= t(".no_surplus_available") %>
+              <% end %>
+            </span>
+          </div>
+        <% end %>
+
+        <% if @treasury_plan.investment_shortfall&.positive? %>
+          <%= render DS::Alert.new(
+            message: t(".investment_fallback",
+              amount: format_money(Money.new(@treasury_plan.investment_shortfall, Current.family.currency)),
+              available: @treasury_plan.investment_liquidation_available ? format_money(Money.new(@treasury_plan.investment_liquidation_available, Current.family.currency)) : t(".unknown")),
+            variant: :warning
+          ) %>
+        <% end %>
+      <% end %>
+    </div>
+
+    <%# Per-currency breakdown %>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <% [ @treasury_plan.primary, *@treasury_plan.foreign ].compact.each do |group| %>
+        <div class="bg-container rounded-xl shadow-border-xs p-6 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-medium text-secondary uppercase"><%= group.currency %></h2>
+            <% if group.currency == @treasury_plan.primary&.currency %>
+              <%= render DS::Pill.new(label: t(".primary_badge"), tone: :info, size: :sm) %>
+            <% end %>
+          </div>
+
+          <div class="flex items-center justify-between text-sm">
+            <span class="text-secondary"><%= t(".balance") %></span>
+            <span class="text-primary font-medium"><%= format_money(Money.new(group.balance, group.currency)) %></span>
+          </div>
+
+          <% if group.buffer.positive? %>
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-secondary"><%= t(".buffer") %></span>
+              <span class="text-primary">− <%= format_money(Money.new(group.buffer, group.currency)) %></span>
+            </div>
+          <% end %>
+
+          <div class="flex items-center justify-between text-sm border-t border-primary pt-2">
+            <span class="text-secondary"><%= t(".available") %></span>
+            <span class="text-primary font-medium"><%= format_money(Money.new(group.available, group.currency)) %></span>
+          </div>
+
+          <%# Obligations: recurring bills + card/loan payments %>
+          <% if group.bill_items.any? || group.liability_items.any? %>
+            <div class="pt-2 space-y-1.5">
+              <p class="text-xs font-medium text-secondary uppercase"><%= t(".obligations") %></p>
+
+              <% group.bill_items.each do |bill| %>
+                <div class="flex items-center justify-between text-sm">
+                  <span class="text-secondary truncate pr-2"><%= bill.name %></span>
+                  <span class="text-primary">− <%= format_money(Money.new(bill.amount, group.currency)) %></span>
+                </div>
+              <% end %>
+
+              <% group.liability_items.each do |item| %>
+                <div class="flex items-center justify-between gap-2 text-sm">
+                  <span class="text-secondary truncate pr-2 flex items-center gap-1">
+                    <%= item.account.name %>
+                    <% if item.overridden %>
+                      <%= render DS::Pill.new(label: t(".overridden"), tone: :warning, size: :sm) %>
+                    <% end %>
+                  </span>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-primary">− <%= format_money(Money.new(item.amount, group.currency)) %></span>
+                    <%= render "treasury_plans/override_form", account: item.account, currency: group.currency %>
+                  </div>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+
+          <div class="flex items-center justify-between text-sm border-t border-primary pt-2">
+            <span class="text-secondary font-medium"><%= t(".after_obligations") %></span>
+            <span class="font-medium <%= group.after_obligations.negative? ? "text-destructive" : "text-success" %>">
+              <%= format_money(Money.new(group.after_obligations, group.currency)) %>
+            </span>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <p class="text-xs text-secondary px-1">
+      <%= t(".configure_hint") %>
+    </p>
+  <% end %>
+</div>

@@ -17,7 +17,8 @@ class PagesController < ApplicationController
     "outflows_donut"     => { col_span: "single", grow: false, min_height: 0 },
     "investment_summary" => { col_span: "single", grow: false, min_height: 0, width_toggle: true },
     "net_worth_chart"    => { col_span: "single", grow: true,  min_height: 208, width_toggle: true },
-    "balance_sheet"      => { col_span: "single", grow: false, min_height: 0, width_toggle: true }
+    "balance_sheet"      => { col_span: "single", grow: false, min_height: 0, width_toggle: true },
+    "treasury_plan"      => { col_span: "single", grow: false, min_height: 0, width_toggle: true }
   }.freeze
 
   # Selectable height presets (px) for grow widgets.
@@ -47,6 +48,7 @@ class PagesController < ApplicationController
     @cashflow_sankey_data = build_cashflow_sankey_data(net_totals, income_totals, expense_totals, family_currency)
     @outflows_data = build_outflows_donut_data(net_totals)
     @feed_insights = Current.family.insights.visible.ordered.limit(3)
+    @treasury_plan = TreasuryPlan.new(Current.family).call
 
     @dashboard_sections = build_dashboard_sections
 
@@ -162,6 +164,15 @@ class PagesController < ApplicationController
           layout: section_layout("balance_sheet"),
           locals: { balance_sheet: @balance_sheet },
           visible: @accounts.any?,
+          collapsible: true
+        },
+        {
+          key: "treasury_plan",
+          title: "pages.dashboard.treasury_plan.title",
+          partial: "pages/dashboard/treasury_plan",
+          layout: section_layout("treasury_plan"),
+          locals: { treasury_plan: @treasury_plan },
+          visible: @treasury_plan.foreign.any?,
           collapsible: true
         }
       ]

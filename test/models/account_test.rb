@@ -550,4 +550,45 @@ class AccountTest < ActiveSupport::TestCase
     outflow_transaction.reload
     assert_equal "standard", outflow_transaction.kind
   end
+
+  test "minimum_buffer_amount persists and monetizes in the account's currency" do
+    @account.update!(minimum_buffer_amount: 500)
+
+    assert_equal 500, @account.reload.minimum_buffer_amount
+    assert_equal Money.new(500, @account.currency), @account.minimum_buffer_amount_money
+  end
+
+  test "minimum_buffer_amount_money is nil when unset" do
+    assert_nil @account.minimum_buffer_amount_money
+  end
+
+  test "treasury_obligation_amount respects the configured mode" do
+    card = Account.create! \
+      family: @family, name: "Card", currency: "USD", balance: 800, status: "active",
+      accountable: CreditCard.create!
+
+    card.update!(treasury_payment_mode: "exclude")
+    assert_equal 0, card.treasury_obligation_amount
+
+    card.update!(treasury_payment_mode: "full_balance")
+    assert_equal 800, card.treasury_obligation_amount
+
+    card.update!(treasury_payment_mode: "fixed", treasury_fixed_payment_amount: 110)
+    assert_equal 110, card.treasury_obligation_amount
+  end
+
+  test "treasury_obligation_amount honors a current-month override, ignores a stale one" do
+    card = Account.create! \
+      family: @family, name: "Card", currency: "USD", balance: 800, status: "active",
+      treasury_payment_mode: "full_balance",
+      treasury_payment_override: 2100.58,
+      accountable: CreditCard.create!
+
+    card.update!(treasury_payment_override_month: Date.current.strftime("%Y-%m"))
+    assert_equal 2100.58, card.treasury_obligation_amount
+
+    # An override left over from a previous month is ignored; falls back to mode.
+    card.update!(treasury_payment_override_month: 2.months.ago.strftime("%Y-%m"))
+    assert_equal 800, card.treasury_obligation_amount
+  end
 end

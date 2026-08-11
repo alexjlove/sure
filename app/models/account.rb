@@ -37,7 +37,30 @@ class Account < ApplicationRecord
            foreign_key: :destination_account_id,
            dependent: :destroy
 
-  monetize :balance, :cash_balance
+  monetize :balance, :cash_balance, :minimum_buffer_amount,
+           :treasury_fixed_payment_amount, :treasury_payment_override
+
+  TREASURY_PAYMENT_MODES = %w[exclude full_balance fixed].freeze
+
+  # The amount the treasury planner should treat as this liability's payment
+  # obligation for the given month. A per-month override (set while looking up
+  # the real statement balance) wins for that month; otherwise the account's
+  # configured mode decides. Returns a plain BigDecimal in the account currency.
+  def treasury_obligation_amount(for_month = Date.current.strftime("%Y-%m"))
+    if treasury_payment_override.present? && treasury_payment_override_month == for_month
+      return treasury_payment_override.to_d
+    end
+
+    case treasury_payment_mode
+    when "full_balance" then balance.to_d
+    when "fixed" then treasury_fixed_payment_amount.to_d
+    else 0.to_d
+    end
+  end
+
+  def treasury_included?
+    treasury_payment_mode != "exclude" || treasury_payment_override.present?
+  end
 
   enum :classification, { asset: "asset", liability: "liability" }, validate: { allow_nil: true }
 

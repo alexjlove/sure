@@ -1,0 +1,36 @@
+<%# locals: (treasury_plan:, **args) %>
+
+<div class="px-4 -mt-2">
+  <div class="bg-container-inset rounded-xl p-1 space-y-1">
+    <div class="px-4 py-2 flex items-center justify-between uppercase text-xs font-medium text-secondary">
+      <p><%= t("pages.dashboard.treasury_plan.header") %></p>
+
+      <%= render DS::Link.new(
+        text: t("pages.dashboard.treasury_plan.view_plan"),
+        href: treasury_plan_path,
+        variant: "ghost",
+        size: "sm",
+        class: "normal-case"
+      ) %>
+    </div>
+
+    <div class="py-1.5 shadow-border-xs rounded-lg bg-container text-sm p-3 space-y-2">
+      <% if treasury_plan.transfers.empty? %>
+        <p class="text-secondary"><%= t("pages.dashboard.treasury_plan.covered") %></p>
+      <% else %>
+        <% treasury_plan.transfers.each do |transfer| %>
+          <div class="flex items-center justify-between">
+            <span class="text-secondary"><%= transfer[:currency] %></span>
+            <span class="text-primary font-medium">
+              <% if transfer[:suggested_transfer] %>
+                <%= t("pages.dashboard.treasury_plan.transfer_amount", amount: format_money(transfer[:suggested_transfer])) %>
+              <% else %>
+                <%= t("pages.dashboard.treasury_plan.no_surplus_available") %>
+              <% end %>
+            </span>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</div>

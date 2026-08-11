@@ -14,6 +14,7 @@ en:
         reports: Reports
         goals: Goals
         transactions: Transactions
+        treasury: Treasury
     auth:
       existing_account: Already have an account?
       no_account: New to %{product_name}?
@@ -27,6 +28,8 @@ en:
         are_you_sure: Are you sure?
         cannot_be_undone: This action cannot be undone.
         confirm: Confirm
+      environment_banner:
+        development: "Development — demo data, safe to reset"
     trial:
       open_demo: Open demo
       data_deleted_in_days: Data deleted in %{days} days
