@@ -12,33 +12,29 @@ class OauthRegistrationController < ApplicationController
     }, status: :bad_request
   end
 
+  # Registers a public OAuth client from MCP dynamic client registration.
   def create
     body = JSON.parse(request.raw_post)
 
-    redirect_uris = body["redirect_uris"]
-    if redirect_uris.blank?
-      render json: {
-        error: "invalid_client_metadata",
-        error_description: "redirect_uris is required"
-      }, status: :bad_request
-      return
-    end
-
-    redirect_uris = Array(redirect_uris).map { |u| u.to_s.strip }.reject(&:blank?)
-    if redirect_uris.empty?
-      render json: {
-        error: "invalid_client_metadata",
-        error_description: "redirect_uris is required"
-      }, status: :bad_request
-      return
-    end
-
+    redirect_uris = Oauth::ClientMetadataValidator.normalize_redirect_uris(body["redirect_uris"])
     client_name = body["client_name"].presence || "MCP Client"
+
+    if (error = Oauth::ClientMetadataValidator.error_for(redirect_uris: redirect_uris, client_name: client_name))
+      render json: {
+        error: "invalid_client_metadata",
+        error_description: registration_error_description(error)
+      }, status: :bad_request
+      return
+    end
 
     app = Doorkeeper::Application.new(
       name: client_name,
       redirect_uri: redirect_uris.join("\n"),
-      confidential: false
+      confidential: false,
+      # MCP requires the read_write scope. Without assigning it to the
+      # dynamically registered client, Doorkeeper falls back to the provider's
+      # default read scope and the token is rejected by McpController.
+      scopes: "read_write"
     )
 
     if app.save
@@ -61,4 +57,15 @@ class OauthRegistrationController < ApplicationController
       error_description: "Invalid JSON"
     }, status: :bad_request
   end
+
+  private
+
+    def registration_error_description(error)
+      case error
+      when :redirect_uris_required
+        "redirect_uris is required"
+      else
+        t("oauth.registration.#{error}")
+      end
+    end
 end

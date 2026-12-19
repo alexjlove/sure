@@ -58,6 +58,58 @@ class ImportSessionTest < ActiveSupport::TestCase
     assert_source_mapping session, "Transaction", "txn-1", transaction
   end
 
+  test "links a property to its cost tag when the tag arrives in a later chunk" do
+    session = @family.import_sessions.create!(expected_chunks: 2)
+    session.attach_chunk!(
+      sequence: 1,
+      client_chunk_id: "property",
+      content: build_ndjson([
+        { type: "Account", data: { id: "home-1", name: "Session Home", balance: "300000", currency: "USD",
+                                   accountable_type: "Property", accountable: { cost_tag_id: "tag-costs" } } }
+      ]),
+      filename: "property.ndjson",
+      content_type: "application/x-ndjson"
+    )
+    session.attach_chunk!(
+      sequence: 2,
+      client_chunk_id: "tags",
+      content: build_ndjson([ { type: "Tag", data: { id: "tag-costs", name: "Home costs", color: "#407706" } } ]),
+      filename: "tags.ndjson",
+      content_type: "application/x-ndjson"
+    )
+
+    session.publish
+
+    assert session.reload.complete?
+    tag = @family.tags.find_by!(name: "Home costs")
+    assert_equal tag.id, @family.accounts.find_by!(name: "Session Home").property.cost_tag_id
+  end
+
+  test "links a cost tag whose key the property chunk spells with a JSON escape" do
+    session = @family.import_sessions.create!(expected_chunks: 2)
+    property = { type: "Account", data: { id: "home-1", name: "Escaped Home", balance: "300000", currency: "USD",
+                                          accountable_type: "Property", accountable: { cost_tag_id: "tag-costs" } } }
+    content = build_ndjson([ property ]).sub('"cost_tag_id"', '"cost\\u005ftag_id"')
+    assert_includes content, "cost\\u005ftag_id"
+    assert_equal "tag-costs", JSON.parse(content).dig("data", "accountable", "cost_tag_id")
+
+    session.attach_chunk!(sequence: 1, client_chunk_id: "property", content: content,
+                          filename: "property.ndjson", content_type: "application/x-ndjson")
+    session.attach_chunk!(
+      sequence: 2,
+      client_chunk_id: "tags",
+      content: build_ndjson([ { type: "Tag", data: { id: "tag-costs", name: "Home costs", color: "#407706" } } ]),
+      filename: "tags.ndjson",
+      content_type: "application/x-ndjson"
+    )
+
+    session.publish
+
+    assert session.reload.complete?
+    tag = @family.tags.find_by!(name: "Home costs")
+    assert_equal tag.id, @family.accounts.find_by!(name: "Escaped Home").property.cost_tag_id
+  end
+
   test "publishing session chunks records readback verification for each chunk" do
     session = @family.import_sessions.create!(expected_chunks: 2)
     session.attach_chunk!(
@@ -139,8 +191,8 @@ class ImportSessionTest < ActiveSupport::TestCase
       Object.new.tap do |importer|
         importer.define_singleton_method(:import!) do
           {
-            accounts: [],
-            entries: [],
+            account_ids: [],
+            entry_ids: [],
             summary: { "transactions" => { "created" => 1 } }
           }
         end
@@ -576,6 +628,8 @@ class ImportSessionTest < ActiveSupport::TestCase
 
   test "session mode imports rule records exported by Sure packages" do
     source_family = Family.create!(name: "Rule Export Source", currency: "USD", locale: "en")
+    # Without the matcher and Bayes rules a new family starts with.
+    source_family.rules.destroy_all
     category = source_family.categories.create!(
       name: "Exported Category",
       color: "#00AA00",
@@ -723,6 +777,46 @@ class ImportSessionTest < ActiveSupport::TestCase
     assert_not mapping.valid?
     assert_equal "Account", mapping.source_type
     assert_includes mapping.errors[:target], "must belong to your family"
+  end
+
+  test "clean reconciles committed chunks before failing a stuck session" do
+    session = @family.import_sessions.create!(status: "importing")
+    session.update_columns(updated_at: 7.hours.ago)
+
+    checksum = Digest::SHA256.hexdigest("chunk")
+    committed_chunk = TransactionImport.create!(family: @family, import_session: session, sequence: 1, checksum: checksum, status: "importing")
+    entries(:transaction).update_columns(import_id: committed_chunk.id)
+    rolled_back_chunk = TransactionImport.create!(family: @family, import_session: session, sequence: 2, checksum: checksum, status: "importing")
+
+    ImportSession.clean
+
+    session.reload
+    assert_equal "failed", session.status
+    assert_equal "import_interrupted", session.error_details["code"]
+    # The chunk whose import! committed must be skipped by a re-publish...
+    assert_equal "complete", committed_chunk.reload.status
+    # ...while the one that rolled back stays re-runnable.
+    assert_equal "importing", rolled_back_chunk.reload.status
+  end
+
+  test "clean leaves fresh importing sessions alone" do
+    session = @family.import_sessions.create!(status: "importing")
+
+    ImportSession.clean
+
+    assert_equal "importing", session.reload.status
+  end
+
+  test "clean isolates a session whose update! fails so the sweep does not abort" do
+    session = @family.import_sessions.create!(status: "importing")
+    session.update_columns(updated_at: 7.hours.ago)
+
+    # A validation/DB error on one stuck session must not abort the sweep for
+    # the rest (mirrors Import.clean's per-record rescue).
+    ImportSession.any_instance.stubs(:update!).raises(ActiveRecord::RecordInvalid.new(ImportSession.new))
+
+    assert_nothing_raised { ImportSession.clean }
+    assert_equal "importing", session.reload.status
   end
 
   private
