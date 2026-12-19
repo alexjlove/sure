@@ -58,6 +58,10 @@ module Custom
       money(rows.sum { |r| r.owed || 0 })
     end
 
+    def tag_for(kind)
+      tags_by_kind[kind]
+    end
+
     # Rows whose currency couldn't be converted (no rate stored for that date).
     def unconverted_rows
       rows.select { |r| r.owed.nil? }

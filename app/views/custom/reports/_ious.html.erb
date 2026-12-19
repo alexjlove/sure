@@ -50,7 +50,8 @@
                     <p class="text-xs text-secondary"><%= entry.account.name %></p>
                   </td>
                   <td class="py-3 px-4 text-sm text-right text-secondary whitespace-nowrap privacy-sensitive"><%= entry.amount_money.format %></td>
-                  <td class="py-3 px-4 text-sm text-secondary whitespace-nowrap"><%= t("custom.reports.ious.kinds.#{row.kind}") %></td>
+                  <% kind_color = ledger.tag_for(row.kind)&.color %>
+                  <td class="py-3 px-4 text-sm font-medium whitespace-nowrap <%= "text-secondary" unless kind_color %>" style="<%= "color: #{kind_color};" if kind_color %>"><%= t("custom.reports.ious.kinds.#{row.kind}") %></td>
                   <td class="py-3 px-4 text-sm text-right whitespace-nowrap privacy-sensitive <%= row.owed&.negative? ? "text-success" : "text-primary" %>">
                     <%= row.owed ? Money.new(row.owed, ledger.currency).format : t("custom.reports.ious.no_rate") %>
                   </td>
