@@ -199,6 +199,7 @@ class ReportsController < ApplicationController
           collapsible: true
         }
       ]
+      all_sections.concat(Custom::ReportsSections.for(family: Current.family, accounts: accessible_accounts)) # CUSTOM: fork-only sections
 
       # Order sections according to user preference
       section_order = Current.user.reports_section_order

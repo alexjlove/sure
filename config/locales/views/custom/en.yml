@@ -1,0 +1,28 @@
+# CUSTOM (fork-only): see docs/custom-code.md
+---
+en:
+  custom:
+    reports:
+      ious:
+        title: IOUs
+        subtitle: "All time, from transactions tagged \"<Name> IOU - full / half / repayment\". Amounts are converted at the exchange rate on the transaction date."
+        person_heading: "%{person}"
+        balance: "%{person} owes you"
+        total_owed: Total lent
+        total_repaid: Total repaid
+        missing_rates:
+          one: "1 transaction has no exchange rate for its date and is left out of the totals."
+          other: "%{count} transactions have no exchange rate for their date and are left out of the totals."
+        no_rate: no rate
+        kinds:
+          full: Full
+          half: Half
+          repayment: Repayment
+        table:
+          date: Date
+          transaction: Transaction
+          amount: Amount
+          share: Share
+          owed: "Owed (%{currency})"
+          balance: "Balance (%{currency})"
+          note: Note

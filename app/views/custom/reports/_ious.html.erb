@@ -1,0 +1,67 @@
+<%# CUSTOM (fork-only): see docs/custom-code.md %>
+<%# locals: (ledgers:) %>
+<div class="space-y-8">
+  <p class="text-xs text-secondary"><%= t("custom.reports.ious.subtitle") %></p>
+
+  <% ledgers.each do |ledger| %>
+    <div class="space-y-4">
+      <h3 class="text-base font-medium text-primary"><%= t("custom.reports.ious.person_heading", person: ledger.person) %></h3>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="p-4 bg-surface-inset rounded-lg">
+          <p class="text-sm text-secondary mb-2"><%= t("custom.reports.ious.balance", person: ledger.person) %></p>
+          <p class="text-2xl font-semibold privacy-sensitive text-primary"><%= ledger.balance.format %></p>
+        </div>
+        <div class="p-4 bg-surface-inset rounded-lg">
+          <p class="text-sm text-secondary mb-2"><%= t("custom.reports.ious.total_owed") %></p>
+          <p class="text-2xl font-semibold privacy-sensitive text-primary"><%= ledger.total_owed.format %></p>
+        </div>
+        <div class="p-4 bg-surface-inset rounded-lg">
+          <p class="text-sm text-secondary mb-2"><%= t("custom.reports.ious.total_repaid") %></p>
+          <p class="text-2xl font-semibold privacy-sensitive text-success"><%= ledger.total_repaid.format %></p>
+        </div>
+      </div>
+
+      <% if ledger.unconverted_rows.any? %>
+        <p class="text-xs text-warning"><%= t("custom.reports.ious.missing_rates", count: ledger.unconverted_rows.size) %></p>
+      <% end %>
+
+      <div class="bg-container-inset rounded-xl p-1 overflow-x-auto w-full">
+        <div class="rounded-lg shadow-border-xs bg-container overflow-hidden">
+          <table class="w-full">
+            <thead class="bg-container-inset">
+              <tr class="uppercase text-xs font-medium text-secondary">
+                <th class="px-4 py-2 text-left font-medium"><%= t("custom.reports.ious.table.date") %></th>
+                <th class="px-4 py-2 text-left font-medium"><%= t("custom.reports.ious.table.transaction") %></th>
+                <th class="px-4 py-2 text-right font-medium"><%= t("custom.reports.ious.table.amount") %></th>
+                <th class="px-4 py-2 text-left font-medium"><%= t("custom.reports.ious.table.share") %></th>
+                <th class="px-4 py-2 text-right font-medium"><%= t("custom.reports.ious.table.owed", currency: ledger.currency) %></th>
+                <th class="px-4 py-2 text-right font-medium"><%= t("custom.reports.ious.table.balance", currency: ledger.currency) %></th>
+                <th class="px-4 py-2 text-left font-medium"><%= t("custom.reports.ious.table.note") %></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% ledger.rows.each_with_index do |row, idx| %>
+                <% entry = row.entry %>
+                <tr class="<%= "table-divider" if idx < ledger.rows.size - 1 %>">
+                  <td class="py-3 px-4 text-sm text-secondary whitespace-nowrap"><%= format_date(entry.date) %></td>
+                  <td class="py-3 px-4 text-sm">
+                    <%= link_to entry.name, entry_path(entry), data: { turbo_frame: "drawer", turbo_prefetch: false }, class: "text-primary font-medium hover:underline" %>
+                    <p class="text-xs text-secondary"><%= entry.account.name %></p>
+                  </td>
+                  <td class="py-3 px-4 text-sm text-right text-secondary whitespace-nowrap privacy-sensitive"><%= entry.amount_money.format %></td>
+                  <td class="py-3 px-4 text-sm text-secondary whitespace-nowrap"><%= t("custom.reports.ious.kinds.#{row.kind}") %></td>
+                  <td class="py-3 px-4 text-sm text-right whitespace-nowrap privacy-sensitive <%= row.owed&.negative? ? "text-success" : "text-primary" %>">
+                    <%= row.owed ? Money.new(row.owed, ledger.currency).format : t("custom.reports.ious.no_rate") %>
+                  </td>
+                  <td class="py-3 px-4 text-sm text-right font-medium text-primary whitespace-nowrap privacy-sensitive"><%= Money.new(row.balance, ledger.currency).format %></td>
+                  <td class="py-3 px-4 text-xs text-secondary max-w-xs"><%= entry.notes %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</div>

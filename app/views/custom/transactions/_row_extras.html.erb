@@ -1,0 +1,21 @@
+<%# CUSTOM (fork-only): see docs/custom-code.md %>
+<%# Shows a transaction's tags and note under its name in the transaction list. %>
+<%# locals: (entry:, transaction:) %>
+<% tags = transaction.tags %>
+<% if tags.any? || entry.notes.present? %>
+  <div class="flex flex-wrap items-center gap-1 text-xs font-normal min-w-0">
+    <% tags.each do |tag| %>
+      <span class="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5"
+            style="background-color: color-mix(in oklab, <%= tag.color %> 12%, transparent); color: <%= tag.color %>;">
+        <span class="size-1.5 rounded-full" style="background-color: <%= tag.color %>;"></span>
+        <%= tag.name %>
+      </span>
+    <% end %>
+    <% if entry.notes.present? %>
+      <span class="text-secondary truncate max-w-md" title="<%= entry.notes %>">
+        <%= icon "sticky-note", size: "xs", color: "current", class: "inline -mt-0.5" %>
+        <%= entry.notes.truncate(80) %>
+      </span>
+    <% end %>
+  </div>
+<% end %>
